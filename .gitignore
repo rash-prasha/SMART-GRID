@@ -153,3 +153,13 @@ __pycache__/
 *.pkl
 *.pt
 *.npy
+app/backend/convert_pdfs.py
+research healing/ANALYSIS.md
+research healing/answers.txt
+research healing/BENCHMARK_RESULTS.md
+research healing/EXECUTION_PLAN.md
+research healing/INTERACTION_LOG.md
+research healing/MARL_GNN_DESIGN_SPEC.md
+research healing/PHASE4_QA_LOG.md
+research healing/PHASE5_FRONTEND_DESIGN.md
+research healing/TODO.md

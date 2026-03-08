@@ -51,13 +51,6 @@ const FLISR_FAULT_TYPES = [
   { value: 'llg', label: 'Line-Line-Ground' },
 ];
 
-// Restoration strategies
-const RESTORATION_STRATEGIES = [
-  { value: 'auto', label: 'Auto (MARL -> Heuristic)' },
-  { value: 'marl', label: 'MARL + GNN' },
-  { value: 'heuristic', label: 'Heuristic (Greedy)' },
-];
-
 // ─── Fault Detection Banner ───────────────────────────────────
 function FaultBanner({ fault }: { fault?: FaultPayload | null }) {
   const hasActiveFault = fault?.has_active_fault === true;
@@ -557,7 +550,7 @@ function buildFlowGraph(
       const srcIsFault = srcLower === flisrFaultBus;
       const tgtIsFault = tgtLower === flisrFaultBus;
 
-      // 1) Closed tie switch = BLUE (alternative restoration path)
+      // 1) Closed tie switch = BLUE animated (active restoration path)
       if (flisrClosedTies.has(edge.label)) {
         strokeColor = '#3b82f6';
         animated = true;
@@ -590,7 +583,7 @@ function buildFlowGraph(
         strokeDasharray = '4 4';
         strokeWidth = 2;
       }
-      // 6) Edge between two restored buses = GREEN with blue tint
+      // 6) Edge between two restored buses = GREEN
       else if (flisrRestored) {
         const srcRestored = flisrRestoredBuses.has(srcLower);
         const tgtRestored = flisrRestoredBuses.has(tgtLower);
@@ -601,6 +594,9 @@ function buildFlowGraph(
         }
       }
     }
+
+    // Tie switch label color: blue if closed during restoration
+    const labelColor = flisrClosedTies.has(edge.label) ? '#3b82f6' : '#9ca3af';
 
     edges.push({
       id: edge.id,
@@ -620,7 +616,7 @@ function buildFlowGraph(
         height: 12,
       },
       label: edge.label,
-      labelStyle: { fill: '#9ca3af', fontSize: 8, fontWeight: 500 },
+      labelStyle: { fill: labelColor, fontSize: 8, fontWeight: flisrClosedTies.has(edge.label) ? 700 : 500 },
       labelBgStyle: { fill: '#1e293b', fillOpacity: 0.9 },
       labelBgPadding: [3, 2] as [number, number],
       labelBgBorderRadius: 3,
@@ -929,7 +925,7 @@ function RestorationResultPanel({ result }: { result: RestorationResult }) {
       <div className="text-xs space-y-1">
         <div className="flex justify-between">
           <span className="text-slate-400">Strategy:</span>
-          <span className="text-white font-mono">{result.strategy}</span>
+          <span className="text-white font-mono">MARL + GNN</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">Restoration:</span>
@@ -1017,7 +1013,6 @@ function FLISRPanel({ topology }: { topology: Topology | null }) {
 
   const [selectedBus, setSelectedBus] = useState('');
   const [selectedFaultType, setSelectedFaultType] = useState('3phase');
-  const [selectedStrategy, setSelectedStrategy] = useState('marl');
   const [resistance] = useState(0.01);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1061,7 +1056,7 @@ function FLISRPanel({ topology }: { topology: Topology | null }) {
 
       // Step 3: Restore service using MARL+GNN
       setFLISRPhase('restoring');
-      const restResult = await api.restoreService(selectedStrategy);
+      const restResult = await api.restoreService('marl');
       setRestorationResult(restResult);
 
       // Get final grid state (shows restored buses)
@@ -1109,7 +1104,7 @@ function FLISRPanel({ topology }: { topology: Topology | null }) {
 
     try {
       setFLISRPhase('restoring');
-      const result = await api.restoreService(selectedStrategy);
+      const result = await api.restoreService('marl');
       setRestorationResult(result);
 
       const gridState = await api.getSelfHealingGridState();
@@ -1171,19 +1166,6 @@ function FLISRPanel({ topology }: { topology: Topology | null }) {
             >
               {FLISR_FAULT_TYPES.map((ft) => (
                 <option key={ft.value} value={ft.value}>{ft.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="text-[10px] text-slate-400 block mb-0.5">Strategy</label>
-            <select
-              value={selectedStrategy}
-              onChange={(e) => setSelectedStrategy(e.target.value)}
-              className="w-full bg-slate-700 text-white text-xs rounded px-2 py-1.5 border border-slate-600"
-            >
-              {RESTORATION_STRATEGIES.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
               ))}
             </select>
           </div>
@@ -1661,7 +1643,7 @@ export default function Dashboard() {
                     : 'text-red-400'
               }`}>
                 {flisrPhase === 'restored'
-                  ? `RESTORED - ${restorationResult?.restoration_pct?.toFixed(0)}% via ${restorationResult?.strategy}`
+                  ? 'RESTORED via MARL+GNN'
                   : flisrPhase === 'isolated'
                     ? `ISOLATED - ${faultFeeder}, ${deEnergizedLoads.length} loads de-energized`
                     : flisrPhase === 'isolating' || flisrPhase === 'restoring'
