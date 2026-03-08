@@ -163,3 +163,6 @@ research healing/MARL_GNN_DESIGN_SPEC.md
 research healing/PHASE4_QA_LOG.md
 research healing/PHASE5_FRONTEND_DESIGN.md
 research healing/TODO.md
+
+app/backend/artifacts_f10/
+app/backend/*.db
