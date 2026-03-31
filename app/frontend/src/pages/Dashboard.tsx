@@ -312,6 +312,11 @@ const PV_CAPACITY_KW: Record<string, number> = {
 };
 const TOTAL_PV_CAPACITY_KW = 47320;
 
+// Tie switch names (lowercase) — normally open, shown as yellow dashed lines
+const TIE_SWITCH_NAMES = new Set([
+  'tie_f06_f07', 'tie_f07_f08', 'tie_f09_f10', 'tie_f10_f11', 'buscoupler',
+]);
+
 // ─── Build ReactFlow graph with radial layout ──────────────────
 function buildFlowGraph(
   topology: Topology,
@@ -408,8 +413,8 @@ function buildFlowGraph(
     }
   }
 
-  // Switch states from grid state (FIX: proper precedence with parentheses)
-  const flisrSwitchStates: Record<string, boolean> | null =
+  // Switch states from grid state — normalize keys to lowercase for OpenDSS name matching
+  const rawSwitchStates: Record<string, boolean> | null =
     flisrState?.selfHealingGridState?.all_switch_states
     ?? (flisrState?.isolationResult
       ? (() => {
@@ -420,7 +425,13 @@ function buildFlowGraph(
           return states;
         })()
       : null);
-  const flisrClosedTies = new Set(flisrState?.restorationResult?.closed_switches ?? []);
+  const flisrSwitchStates: Record<string, boolean> | null = rawSwitchStates
+    ? Object.fromEntries(Object.entries(rawSwitchStates).map(([k, v]) => [k.toLowerCase(), v]))
+    : null;
+  // Normalize closed tie switch names to lowercase (backend uses mixed case, OpenDSS uses lowercase)
+  const flisrClosedTies = new Set(
+    (flisrState?.restorationResult?.closed_switches ?? []).map(s => s.toLowerCase())
+  );
 
   // Create bus nodes (SVG icons)
   for (const node of topology.nodes) {
@@ -535,6 +546,10 @@ function buildFlowGraph(
 
   // Create line edges
   for (const edge of lineEdges) {
+    const labelLower = edge.label.toLowerCase();
+    const isTieSwitch = TIE_SWITCH_NAMES.has(labelLower);
+    const isTieClosed = flisrClosedTies.has(labelLower);
+
     const lineData = gridState?.lines?.[edge.label];
     let isActive = lineData?.enabled !== false;
     let strokeColor = isActive ? '#22c55e' : '#6b7280';
@@ -542,7 +557,20 @@ function buildFlowGraph(
     let strokeDasharray: string | undefined;
     let strokeWidth = 2;
 
-    if (flisrActive) {
+    // Tie switches: yellow dashed when open, yellow SOLID when closed during restoration
+    if (isTieSwitch) {
+      if (isTieClosed) {
+        strokeColor = '#eab308';
+        animated = false;
+        strokeDasharray = 'none';
+        strokeWidth = 3;
+      } else {
+        strokeColor = '#eab308';
+        animated = false;
+        strokeDasharray = '6 4';
+        strokeWidth = 2;
+      }
+    } else if (flisrActive) {
       const srcLower = edge.source.toLowerCase();
       const tgtLower = edge.target.toLowerCase();
       const srcDead = flisrDeEnergized.has(srcLower);
@@ -550,15 +578,8 @@ function buildFlowGraph(
       const srcIsFault = srcLower === flisrFaultBus;
       const tgtIsFault = tgtLower === flisrFaultBus;
 
-      // 1) Closed tie switch = BLUE animated (active restoration path)
-      if (flisrClosedTies.has(edge.label)) {
-        strokeColor = '#3b82f6';
-        animated = true;
-        strokeDasharray = undefined;
-        strokeWidth = 3;
-      }
-      // 2) Opened switch (CB/SEC) = DASHED RED-GRAY
-      else if (flisrSwitchStates && flisrSwitchStates[edge.label] === false) {
+      // 1) Opened switch (CB/SEC) = DASHED RED-GRAY
+      if (flisrSwitchStates && flisrSwitchStates[labelLower] === false) {
         strokeColor = '#ef4444';
         animated = false;
         strokeDasharray = '8 4';
@@ -595,8 +616,8 @@ function buildFlowGraph(
       }
     }
 
-    // Tie switch label color: blue if closed during restoration
-    const labelColor = flisrClosedTies.has(edge.label) ? '#3b82f6' : '#9ca3af';
+    // Tie switch label color: always yellow for tie switches, gray for others
+    const labelColor = isTieSwitch ? '#eab308' : '#9ca3af';
 
     edges.push({
       id: edge.id,
@@ -607,7 +628,7 @@ function buildFlowGraph(
       style: {
         stroke: strokeColor,
         strokeWidth,
-        ...(strokeDasharray ? { strokeDasharray } : {}),
+        strokeDasharray: strokeDasharray || 'none',
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
@@ -616,7 +637,7 @@ function buildFlowGraph(
         height: 12,
       },
       label: edge.label,
-      labelStyle: { fill: labelColor, fontSize: 8, fontWeight: flisrClosedTies.has(edge.label) ? 700 : 500 },
+      labelStyle: { fill: labelColor, fontSize: 8, fontWeight: isTieSwitch ? 700 : 500 },
       labelBgStyle: { fill: '#1e293b', fillOpacity: 0.9 },
       labelBgPadding: [3, 2] as [number, number],
       labelBgBorderRadius: 3,
@@ -955,8 +976,8 @@ function RestorationResultPanel({ result }: { result: RestorationResult }) {
           <p className="text-[10px] text-slate-400 font-medium">Closed Tie Switches:</p>
           {result.closed_switches.map((sw) => (
             <div key={sw} className="flex items-center text-[10px]">
-              <div className="w-2 h-2 rounded-full bg-blue-500 mr-1.5" />
-              <span className="text-blue-300 font-mono">{sw}</span>
+              <div className="w-2 h-2 rounded-full bg-yellow-500 mr-1.5" />
+              <span className="text-yellow-300 font-mono">{sw}</span>
             </div>
           ))}
         </div>
@@ -1305,7 +1326,11 @@ function ConnectionTypesLegend() {
               <span className="text-slate-300">Opened Switch</span>
             </div>
             <div className="flex items-center">
-              <div className="w-6 h-0.5 bg-blue-500 mr-2" />
+              <div className="w-6 h-0.5 mr-2" style={{ borderTop: '2px dashed #eab308' }} />
+              <span className="text-slate-300">Open Tie Switch</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-6 h-0.5 bg-yellow-500 mr-2" style={{ height: 3 }} />
               <span className="text-slate-300">Closed Tie Switch</span>
             </div>
             <div className="flex items-center">

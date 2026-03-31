@@ -610,6 +610,7 @@ class OpenDSSService:
             })
 
         # Get line edges
+        seen_lines = set()
         dss.Lines.First()
         while True:
             name = dss.Lines.Name()
@@ -626,9 +627,22 @@ class OpenDSSService:
                 "type": "line",
                 "label": name
             })
+            seen_lines.add(name.lower())
 
             if not dss.Lines.Next():
                 break
+
+        # Ensure tie switches are included (they may be skipped when enabled=no)
+        from config.grid_config import TIE_SWITCHES
+        for sw in TIE_SWITCHES:
+            if sw.name.lower() not in seen_lines:
+                edges.append({
+                    "id": f"Line.{sw.name}",
+                    "source": sw.bus_from,
+                    "target": sw.bus_to,
+                    "type": "line",
+                    "label": sw.name
+                })
 
         # Get transformer edges
         dss.Transformers.First()

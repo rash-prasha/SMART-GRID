@@ -1,4 +1,4 @@
-import { Shield, Activity, ArrowRight, CheckCircle, Brain, GitBranch } from 'lucide-react';
+import { Shield, ArrowRight, CheckCircle, GitBranch } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function SelfHealing() {
@@ -15,28 +15,6 @@ export default function SelfHealing() {
         <p className="text-slate-400">
           Multi-Agent Reinforcement Learning (MARL) + Graph Neural Networks (GNN) for autonomous fault isolation and service restoration
         </p>
-      </div>
-
-      {/* Research Info Banner */}
-      <div className="card bg-blue-900/30 border-blue-700">
-        <div className="flex items-start">
-          <div className="flex-shrink-0">
-            <Activity className="w-6 h-6 text-blue-400" />
-          </div>
-          <div className="ml-4">
-            <h3 className="text-white font-medium">Component 1: IT22053350 - Prasansa H.G.R</h3>
-            <p className="text-slate-300 text-sm mt-1">
-              This component implements a model-free self-healing framework combining MARL with GNNs
-              to perform fast and effective autonomous service restoration in microgrids.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <span className="px-2 py-1 bg-blue-800 text-blue-200 text-xs rounded">MARL (DQN)</span>
-              <span className="px-2 py-1 bg-blue-800 text-blue-200 text-xs rounded">GNN (GCN)</span>
-              <span className="px-2 py-1 bg-blue-800 text-blue-200 text-xs rounded">OpenDSS</span>
-              <span className="px-2 py-1 bg-blue-800 text-blue-200 text-xs rounded">FLISR</span>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Go to Dashboard CTA */}
@@ -60,29 +38,7 @@ export default function SelfHealing() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Architecture */}
-        <div className="card">
-          <h2 className="card-header flex items-center">
-            <Brain className="w-5 h-5 mr-2 text-purple-400" />
-            Architecture
-          </h2>
-          <div className="space-y-3 text-sm text-slate-300">
-            <div>
-              <p className="text-slate-400 text-xs font-medium mb-1">GNN Encoder</p>
-              <p>2-layer GCN (1 &rarr; 64 &rarr; 32) produces per-node + global embeddings</p>
-            </div>
-            <div>
-              <p className="text-slate-400 text-xs font-medium mb-1">MARL Agents</p>
-              <p>5 agents (one per tie switch), each with independent DQN (Discrete(2))</p>
-            </div>
-            <div>
-              <p className="text-slate-400 text-xs font-medium mb-1">Hybrid Q-Network</p>
-              <p>flat_branch(53&rarr;64) + gnn_branch(96&rarr;64) &rarr; fusion(128&rarr;128&rarr;2)</p>
-            </div>
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Performance */}
         <div className="card">
           <h2 className="card-header flex items-center">
@@ -97,10 +53,6 @@ export default function SelfHealing() {
             <div className="flex justify-between text-slate-300">
               <span>MARL Flat Restoration</span>
               <span className="text-amber-400 font-mono font-bold">48.8%</span>
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>Heuristic Restoration</span>
-              <span className="text-blue-400 font-mono font-bold">63.8%</span>
             </div>
             <div className="flex justify-between text-slate-300">
               <span>GNN vs Flat p-value</span>
