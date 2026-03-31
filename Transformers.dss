@@ -32,7 +32,7 @@ New Transformer.TR2
 ~   %imag=0.5                   // Magnetizing current
 ~   normhkva=31500
 ~   emerghkva=37800             // 120% emergency rating
-~   taps=[1.0, 1.0]
+~   taps=[1.05, 1.0]
 ~   maxtap=1.1                  // +10% tap range
 ~   mintap=0.9                  // -10% tap range
 ~   numtaps=17                  // 17 tap positions
@@ -52,7 +52,7 @@ New Transformer.TR3
 ~   %imag=0.5
 ~   normhkva=31500
 ~   emerghkva=37800
-~   taps=[1.0, 1.0]
+~   taps=[1.05, 1.0]
 ~   maxtap=1.1
 ~   mintap=0.9
 ~   numtaps=17
